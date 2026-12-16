@@ -8,8 +8,10 @@ import {
   Dumbbell,
   Flame,
   HeartPulse,
+  Lock,
   RefreshCw,
   Sparkles,
+  TrendingUp,
   Trophy,
 } from 'lucide-react';
 import {
@@ -17,12 +19,13 @@ import {
   HABIT_THRESHOLD_STAMPS,
   SMALL_STEP_MISSIONS,
   getAddictionRank,
-  getVirtualDateLabel,
+  getVirtualDateFullLabel,
 } from '../data/coachingData';
 import { AppState } from '../types';
 
 interface DashboardScreenProps {
   state: AppState;
+  hasStampedToday: boolean;
   onAchieveMission: () => void;
   onSlackClick: () => void;
   onRerollAccent: () => void;
@@ -33,6 +36,7 @@ interface DashboardScreenProps {
 
 export const DashboardScreen: React.FC<DashboardScreenProps> = ({
   state,
+  hasStampedToday,
   onAchieveMission,
   onSlackClick,
   onRerollAccent,
@@ -58,6 +62,26 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
   const habitUnlocked =
     state.phase === 'habit' && state.stamps.length >= HABIT_THRESHOLD_STAMPS;
 
+  // 3日目（dayNumber >= 3）から「今日のアクセント」を解放
+  const dayNumber = Math.max(state.currentDay, state.stamps.length) + 1;
+  const accentUnlocked = dayNumber >= 3;
+
+  // 20秒ルール（玄関シューズ準備チェック）
+  const shoesReadyToday = state.shoesReadyDay === state.currentDay;
+
+  // 初日の自分との比較（初期値: stamina=18, mental=20, strength=15）
+  const staminaGain = Math.max(0, state.stats.stamina - 18);
+  const mentalGain = Math.max(0, state.stats.mental - 20);
+  const strengthGain = Math.max(0, state.stats.strength - 15);
+  const lastRace =
+    state.completedRaces.length > 0
+      ? state.completedRaces[state.completedRaces.length - 1]
+      : null;
+  const raceDiffMinutes =
+    lastRace && race
+      ? (lastRace.finishMinutes ?? race.targetMinutes + 12) - race.targetMinutes
+      : null;
+
   const handleReroll = () => {
     setIsRolling(true);
     window.setTimeout(() => {
@@ -71,9 +95,9 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
     state.stamps.length >= 7 ? state.stamps.length - 5 : 0;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5 px-4 pb-24 pt-6">
+    <div className="mx-auto max-w-2xl space-y-4 px-3.5 pb-28 pt-14 sm:space-y-5 sm:px-4 sm:pb-24 sm:pt-6">
       {/* 1. シンプルなヘッダー */}
-      <header className="flex items-center justify-between">
+      <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="font-cyber text-xl font-black text-white sm:text-2xl">
             マラソン<span className="text-[#39ff14]">中毒</span>メーカー
@@ -83,7 +107,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
 
         <div className="flex items-center gap-2">
           <span className="rounded-lg border border-slate-800 bg-[#0d131f] px-2.5 py-1 text-xs font-bold text-slate-300">
-            {getVirtualDateLabel(state.currentDay)}
+            {getVirtualDateFullLabel(state.currentDay)}
           </span>
           <span className="inline-flex items-center gap-1 rounded-lg bg-[#ff6b00]/15 px-3 py-1 text-xs font-black text-[#ff6b00]">
             <Flame className="h-3.5 w-3.5" />
@@ -115,8 +139,8 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
 
       {/* 3. ステップ4：本番カウントダウンパネル（エントリー後のみ表示） */}
       {isCountdown && race && (
-        <section className="rounded-2xl border border-[#ff6b00]/60 bg-[#120e10] p-5">
-          <div className="flex items-center justify-between gap-3">
+        <section className="rounded-2xl border border-[#ff6b00]/60 bg-[#120e10] p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2 text-xs font-bold text-[#ff6b00]">
                 <span>第{race.loopCount}章</span>
@@ -210,9 +234,9 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
       )}
 
       {/* 4. メインカード：今日のミッション ＆ アクション */}
-      <section className="rounded-2xl border border-[#39ff14]/40 bg-[#0d1421] p-6 shadow-[0_0_30px_rgba(57,255,20,0.08)]">
-        <div className="flex items-start gap-4">
-          <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border-2 border-[#39ff14]/70 shadow-[0_0_16px_rgba(57,255,20,0.25)] sm:h-20 sm:w-20">
+      <section className="rounded-2xl border border-[#39ff14]/40 bg-[#0d1421] p-4 shadow-[0_0_30px_rgba(57,255,20,0.08)] sm:p-6">
+        <div className="flex items-start gap-3 sm:gap-4">
+          <div className="h-14 w-14 shrink-0 overflow-hidden rounded-2xl border-2 border-[#39ff14]/70 shadow-[0_0_16px_rgba(57,255,20,0.25)] sm:h-20 sm:w-20">
             <img
               src="/coach-normal.jpg"
               alt="脳科学マラソンコーチ"
@@ -239,61 +263,101 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
           </div>
         </div>
 
-        {/* マンネリ防止アクセント（1行にスッキリ統合） */}
-        <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/70 px-3.5 py-2.5">
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#ff6b00]">
-              <Dices className="h-3.5 w-3.5 shrink-0" />
-              <span>今日のアクセント</span>
+        {/* マンネリ防止アクセント（3日目以降解放） */}
+        {accentUnlocked ? (
+          <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/70 px-3.5 py-2.5">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#ff6b00]">
+                <Dices className="h-3.5 w-3.5 shrink-0" />
+                <span>今日のアクセント</span>
+              </div>
+              <div
+                className={`mt-0.5 text-xs font-bold leading-snug text-slate-200 ${
+                  isRolling ? 'opacity-40' : ''
+                }`}
+              >
+                {currentAccent.title}
+              </div>
             </div>
-            <div
-              className={`mt-0.5 truncate text-xs font-bold text-slate-200 ${
-                isRolling ? 'opacity-40' : ''
-              }`}
+
+            <button
+              type="button"
+              onClick={handleReroll}
+              disabled={isRolling}
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[11px] font-bold text-slate-300 transition hover:border-[#ff6b00] hover:text-white"
             >
-              {currentAccent.title}
-            </div>
+              <RefreshCw
+                className={`h-3 w-3 ${isRolling ? 'animate-spin' : ''}`}
+              />
+              変更
+            </button>
           </div>
+        ) : (
+          <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-dashed border-slate-800 bg-slate-950/40 px-3.5 py-2.5 text-slate-500">
+            <div className="flex items-center gap-2 text-xs font-bold">
+              <Lock className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+              <span>今日のアクセント（3日目から解放）</span>
+            </div>
+            <span className="text-[11px] font-bold text-slate-400">
+              あと {3 - dayNumber} 日
+            </span>
+          </div>
+        )}
 
-          <button
-            type="button"
-            onClick={handleReroll}
-            disabled={isRolling}
-            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[11px] font-bold text-slate-300 transition hover:border-[#ff6b00] hover:text-white"
-          >
-            <RefreshCw
-              className={`h-3 w-3 ${isRolling ? 'animate-spin' : ''}`}
-            />
-            変更
-          </button>
-        </div>
-
-        {/* メイン操作ボタン（2択） */}
+        {/* メイン操作ボタン（1日1スタンプ制限） */}
         <div className="mt-5 grid gap-3 sm:grid-cols-3">
           <button
             type="button"
+            disabled={hasStampedToday}
             onClick={onAchieveMission}
-            className="animate-glow-green flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#39ff14] to-emerald-400 py-4 text-base font-black text-slate-950 transition hover:brightness-110 active:scale-[0.98] sm:col-span-2"
+            className={`flex items-center justify-center gap-2 rounded-xl py-4 text-base font-black transition sm:col-span-2 ${
+              hasStampedToday
+                ? 'cursor-not-allowed border border-[#39ff14]/40 bg-[#39ff14]/15 text-[#39ff14]'
+                : 'animate-glow-green bg-gradient-to-r from-[#39ff14] to-emerald-400 text-slate-950 hover:brightness-110 active:scale-[0.98]'
+            }`}
           >
-            <Sparkles className="h-5 w-5" />
-            達成した！（走った）
+            {hasStampedToday ? (
+              <>
+                <CheckCircle2 className="h-5 w-5" />
+                本日のスタンプ獲得済み（また明日！）
+              </>
+            ) : (
+              <>
+                <Sparkles className="h-5 w-5" />
+                達成した！（走った）
+              </>
+            )}
           </button>
 
           <button
             type="button"
+            disabled={hasStampedToday}
             onClick={onSlackClick}
-            className={`flex items-center justify-center gap-1.5 rounded-xl border py-4 text-sm font-bold transition active:scale-[0.98] ${
-              isCountdown
-                ? 'border-red-500/50 bg-red-950/30 text-red-200 hover:bg-red-950/60'
-                : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500 hover:text-white'
+            className={`flex items-center justify-center gap-1.5 rounded-xl border py-4 text-sm font-bold transition ${
+              hasStampedToday
+                ? 'cursor-not-allowed border-slate-800 bg-slate-950/60 text-slate-600'
+                : isCountdown
+                ? 'border-red-500/50 bg-red-950/30 text-red-200 hover:bg-red-950/60 active:scale-[0.98]'
+                : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500 hover:text-white active:scale-[0.98]'
             }`}
           >
-            {isCountdown && (
+            {isCountdown && !hasStampedToday && (
               <AlertTriangle className="h-4 w-4 text-[#ff6b00]" />
             )}
             今日はサボりそう…
           </button>
         </div>
+
+        {/* 20秒ルール準備完了バッジ（トレーニング後に完了済みの場合のみ表示） */}
+        {shoesReadyToday && (
+          <div className="mt-4 flex items-center justify-between rounded-xl border border-[#39ff14]/40 bg-[#39ff14]/10 px-3.5 py-2 text-xs font-bold text-[#39ff14]">
+            <span className="inline-flex items-center gap-1.5">
+              <CheckCircle2 className="h-4 w-4" />
+              明日のシューズを玄関に配置済み
+            </span>
+            <span className="text-[10px] opacity-85">20秒ルールOK</span>
+          </div>
+        )}
       </section>
 
       {/* 5. ステータス（中毒レベル ＆ 3パラメーターを1枚に集約） */}
@@ -359,6 +423,31 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
             );
           })}
         </div>
+
+        {/* 過去の自分との競争（初日・前回レースとの比較） */}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800/80 bg-slate-950/60 px-3.5 py-2.5 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1 font-bold text-slate-400">
+              <TrendingUp className="h-3.5 w-3.5 text-[#39ff14]" />
+              初日の自分より
+            </span>
+            <span className="font-cyber font-black text-[#39ff14]">
+              体力 +{staminaGain}
+            </span>
+            <span className="font-cyber font-black text-cyan-400">
+              精神力 +{mentalGain}
+            </span>
+            <span className="font-cyber font-black text-[#ff6b00]">
+              筋力 +{strengthGain}
+            </span>
+          </div>
+
+          {raceDiffMinutes !== null && raceDiffMinutes > 0 && (
+            <span className="rounded-md bg-[#ff6b00]/15 px-2 py-0.5 font-cyber text-[11px] font-black text-[#ff6b00]">
+              前回レースより -{raceDiffMinutes}分 挑戦中
+            </span>
+          )}
+        </div>
       </section>
 
       {/* 6. スタンプ帳（7枠でスッキリ見やすく） */}
@@ -386,7 +475,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
           )}
         </div>
 
-        <div className="grid grid-cols-7 gap-2">
+        <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
           {Array.from({ length: 7 }).map((_, offset) => {
             const idx = windowStart + offset;
             const stamp = state.stamps[idx];
@@ -409,26 +498,26 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                 {stamp ? (
                   <>
                     {stamp.type === 'race' ? (
-                      <Trophy className="h-5 w-5 text-[#ff6b00]" />
+                      <Trophy className="h-4 w-4 text-[#ff6b00] sm:h-5 sm:w-5" />
                     ) : (
                       <CheckCircle2
-                        className={`h-5 w-5 ${
+                        className={`h-4 w-4 sm:h-5 sm:w-5 ${
                           stamp.type === 'rescue'
                             ? 'text-cyan-300'
                             : 'text-[#39ff14]'
                         }`}
                       />
                     )}
-                    <span className="mt-0.5 text-[10px] font-bold text-slate-300">
+                    <span className="mt-0.5 text-[9px] font-bold text-slate-300 sm:text-[10px]">
                       {stamp.dateLabel}
                     </span>
                   </>
                 ) : isHabitGoal ? (
-                  <span className="text-[10px] font-black text-[#ff6b00]">
+                  <span className="text-[9px] font-black leading-tight text-[#ff6b00] sm:text-[10px]">
                     大会解放
                   </span>
                 ) : (
-                  <span className="text-xs font-bold text-slate-700">
+                  <span className="text-[11px] font-bold text-slate-700 sm:text-xs">
                     {idx + 1}
                   </span>
                 )}

@@ -24,6 +24,8 @@ export function createInitialState(): AppState {
     streak: 0,
     stamps: [],
     lastCompletedDay: null,
+    lastCompletedDateKey: null,
+    shoesReadyDay: null,
     currentAccentId: ACCENT_MISSIONS[0].id,
     habitPromptDismissed: false,
     race: null,

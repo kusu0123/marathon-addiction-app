@@ -102,3 +102,149 @@
     rgba(220, 38, 38, 0.08) 24px
   );
 }
+
+@keyframes pachinkoCutIn {
+  0% {
+    transform: translateX(115%);
+    opacity: 0;
+  }
+  14% {
+    transform: translateX(0%);
+    opacity: 1;
+  }
+  82% {
+    transform: translateX(-1.5%);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(-115%);
+    opacity: 0;
+  }
+}
+
+@keyframes cutInFlash {
+  0% { opacity: 0; }
+  15% { opacity: 0.7; }
+  100% { opacity: 0; }
+}
+
+.animate-pachinko-cutin {
+  animation: pachinkoCutIn 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-cutin-flash {
+  animation: cutInFlash 0.55s ease-out forwards;
+}
+
+.cutin-speedlines {
+  background-image: repeating-linear-gradient(
+    -18deg,
+    rgba(255, 255, 255, 0.16) 0px,
+    rgba(255, 255, 255, 0.16) 2px,
+    transparent 2px,
+    transparent 16px
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* 中毒レベル連動：段階的に豪華になる壁紙（Tier 1 〜 Tier 5）                */
+/* -------------------------------------------------------------------------- */
+@keyframes auroraShift {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes goldShimmer {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.06);
+  }
+}
+
+.wallpaper-layer {
+  transition: background 0.9s ease, opacity 0.9s ease;
+}
+
+/* Tier 1 (0-24%): 静かなダークグリッド */
+.bg-tier-1 {
+  background-color: #070a0f;
+  background-image:
+    radial-gradient(circle at 15% 15%, rgba(57, 255, 20, 0.06), transparent 35%),
+    linear-gradient(rgba(57, 255, 20, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(57, 255, 20, 0.025) 1px, transparent 1px);
+  background-size: 100% 100%, 38px 38px, 38px 38px;
+}
+
+/* Tier 2 (25-49%): ネオングリーン・オーラ出現 */
+.bg-tier-2 {
+  background-color: #070d12;
+  background-image:
+    radial-gradient(circle at 18% 12%, rgba(57, 255, 20, 0.16), transparent 42%),
+    radial-gradient(circle at 85% 80%, rgba(16, 185, 129, 0.14), transparent 45%),
+    linear-gradient(rgba(57, 255, 20, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(57, 255, 20, 0.045) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 34px 34px, 34px 34px;
+}
+
+/* Tier 3 (50-74%): サイバー・デュアルオーロラ（緑×オレンジ×シアン） */
+.bg-tier-3 {
+  background-color: #090c16;
+  background-image:
+    radial-gradient(circle at 12% 15%, rgba(57, 255, 20, 0.22), transparent 45%),
+    radial-gradient(circle at 88% 20%, rgba(255, 107, 0, 0.2), transparent 45%),
+    radial-gradient(circle at 50% 90%, rgba(34, 211, 238, 0.18), transparent 50%),
+    linear-gradient(rgba(57, 255, 20, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 107, 0, 0.05) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+}
+
+/* Tier 4 (75-94%): ネオンスタジアム・ランナーズハイ覚醒空間 */
+.bg-tier-4 {
+  background-color: #0d0918;
+  background-image:
+    radial-gradient(circle at 15% 10%, rgba(57, 255, 20, 0.3), transparent 45%),
+    radial-gradient(circle at 85% 15%, rgba(255, 107, 0, 0.32), transparent 45%),
+    radial-gradient(circle at 50% 60%, rgba(168, 85, 247, 0.22), transparent 55%),
+    repeating-linear-gradient(
+      -35deg,
+      rgba(255, 255, 255, 0.03) 0px,
+      rgba(255, 255, 255, 0.03) 2px,
+      transparent 2px,
+      transparent 28px
+    ),
+    linear-gradient(rgba(57, 255, 20, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 107, 0, 0.08) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+}
+
+/* Tier 5 (95-100%): 伝説のゴールデン・オーバードライブ壁紙 */
+.bg-tier-5 {
+  background-color: #140f06;
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(250, 204, 21, 0.38), transparent 55%),
+    radial-gradient(circle at 10% 30%, rgba(57, 255, 20, 0.28), transparent 45%),
+    radial-gradient(circle at 90% 35%, rgba(255, 107, 0, 0.35), transparent 45%),
+    radial-gradient(circle at 50% 100%, rgba(251, 191, 36, 0.3), transparent 50%),
+    repeating-linear-gradient(
+      -25deg,
+      rgba(250, 204, 21, 0.06) 0px,
+      rgba(250, 204, 21, 0.06) 3px,
+      transparent 3px,
+      transparent 22px
+    ),
+    linear-gradient(rgba(250, 204, 21, 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(250, 204, 21, 0.09) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 26px 26px, 26px 26px;
+}
+
+.animate-gold-shimmer {
+  animation: goldShimmer 4s ease-in-out infinite;
+}

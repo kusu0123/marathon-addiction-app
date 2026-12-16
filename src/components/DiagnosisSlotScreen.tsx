@@ -16,6 +16,44 @@ import {
   calculateSimulation,
 } from '../data/coachingData';
 import { SimulationResult, UserProfile } from '../types';
+import { soundEngine } from '../utils/soundEngine';
+
+const CUT_IN_PRESETS: Record<
+  1 | 2 | 3,
+  {
+    badge: string;
+    line: string;
+    image: string;
+    gradient: string;
+    border: string;
+    textAccent: string;
+  }
+> = {
+  1: {
+    badge: 'チャンス!!',
+    line: 'これは凄い！！才能を感じるぞ！！',
+    image: '/coach-normal.jpg',
+    gradient: 'from-emerald-950/95 via-emerald-700/95 to-[#39ff14]/90',
+    border: 'border-[#39ff14]',
+    textAccent: 'text-[#39ff14]',
+  },
+  2: {
+    badge: '激アツ!!',
+    line: 'これは凄い！！完全に覚醒してる！！',
+    image: '/coach-alert.jpg',
+    gradient: 'from-red-950/95 via-red-600/95 to-[#ff6b00]/95',
+    border: 'border-[#ff6b00]',
+    textAccent: 'text-amber-300',
+  },
+  3: {
+    badge: '超激アツ・確定!!',
+    line: 'これは凄い！！限界突破だぁぁ！！',
+    image: '/coach-alert.jpg',
+    gradient: 'from-amber-950/95 via-[#ff6b00]/95 to-yellow-400/95',
+    border: 'border-yellow-300',
+    textAccent: 'text-yellow-200',
+  },
+};
 
 interface DiagnosisSlotScreenProps {
   initialProfile: UserProfile;
@@ -36,6 +74,8 @@ export const DiagnosisSlotScreen: React.FC<DiagnosisSlotScreenProps> = ({
   const [unlockedYear, setUnlockedYear] = useState<0 | 1 | 2 | 3>(0);
   const [slotStage, setSlotStage] = useState<'idle' | 'spinning' | 'stopped'>('idle');
   const [stoppedReels, setStoppedReels] = useState<number>(0);
+  const [cutInYear, setCutInYear] = useState<1 | 2 | 3 | null>(null);
+  const [cutInKey, setCutInKey] = useState(0);
 
   const [spinTimeIdx, setSpinTimeIdx] = useState(0);
   const [spinStats, setSpinStats] = useState({ stamina: 50, mental: 50, strength: 50 });
@@ -73,16 +113,33 @@ export const DiagnosisSlotScreen: React.FC<DiagnosisSlotScreenProps> = ({
     setActiveYear(year);
     setSlotStage('spinning');
     setStoppedReels(0);
+    setCutInYear(null);
 
-    timersRef.current.push(window.setTimeout(() => setStoppedReels(1), 650));
-    timersRef.current.push(window.setTimeout(() => setStoppedReels(2), 1150));
+    // パチンコ風カットイン割り込み演出（回転中に右から割り込む！）
+    timersRef.current.push(
+      window.setTimeout(() => {
+        setCutInYear(year);
+        setCutInKey((k) => k + 1);
+        soundEngine.playCutIn();
+      }, 320)
+    );
+
+    timersRef.current.push(
+      window.setTimeout(() => {
+        setCutInYear(null);
+      }, 1520)
+    );
+
+    timersRef.current.push(window.setTimeout(() => setStoppedReels(1), 1250));
+    timersRef.current.push(window.setTimeout(() => setStoppedReels(2), 1750));
     timersRef.current.push(
       window.setTimeout(() => {
         setStoppedReels(3);
         setSlotStage('stopped');
         setUnlockedYear((prev) => (year > prev ? year : prev));
+        soundEngine.playFanfare();
         onTriggerBurst();
-      }, 1650)
+      }, 2250)
     );
   };
 
@@ -126,7 +183,7 @@ export const DiagnosisSlotScreen: React.FC<DiagnosisSlotScreenProps> = ({
   /* ------------------------------------------------------------------------ */
   if (view === 'form') {
     return (
-      <div className="mx-auto max-w-xl px-4 pb-24 pt-10">
+      <div className="mx-auto max-w-xl px-4 pb-28 pt-14 sm:pb-24 sm:pt-10">
         <div className="mb-8 text-center">
           <div className="mx-auto mb-4 h-24 w-24 overflow-hidden rounded-full border-2 border-[#39ff14] shadow-[0_0_24px_rgba(57,255,20,0.35)]">
             <img
@@ -172,7 +229,7 @@ export const DiagnosisSlotScreen: React.FC<DiagnosisSlotScreenProps> = ({
             <label className="mb-2 block text-sm font-bold text-slate-200">
               運動経験
             </label>
-            <div className="grid grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-2.5">
               {EXPERIENCE_OPTIONS.map((opt) => {
                 const active = profile.experience === opt.value;
                 return (
@@ -182,14 +239,14 @@ export const DiagnosisSlotScreen: React.FC<DiagnosisSlotScreenProps> = ({
                     onClick={() =>
                       setProfile({ ...profile, experience: opt.value })
                     }
-                    className={`rounded-xl border p-3 text-center transition ${
+                    className={`flex items-center justify-between rounded-xl border px-4 py-3 text-left transition sm:block sm:p-3 sm:text-center ${
                       active
                         ? 'border-[#39ff14] bg-[#39ff14]/15 text-white shadow-[0_0_14px_rgba(57,255,20,0.18)]'
                         : 'border-slate-800 bg-[#090e17] text-slate-300 hover:border-slate-600'
                     }`}
                   >
                     <div className="text-sm font-bold">{opt.label}</div>
-                    <div className="mt-1 text-[11px] leading-tight text-slate-400">
+                    <div className="text-[11px] leading-tight text-slate-400 sm:mt-1">
                       {opt.sub}
                     </div>
                   </button>
@@ -203,7 +260,7 @@ export const DiagnosisSlotScreen: React.FC<DiagnosisSlotScreenProps> = ({
             <label className="mb-2 block text-sm font-bold text-slate-200">
               希望のトレーニング強度
             </label>
-            <div className="grid grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-2.5">
               {INTENSITY_OPTIONS.map((opt) => {
                 const active = profile.intensity === opt.value;
                 return (
@@ -213,14 +270,14 @@ export const DiagnosisSlotScreen: React.FC<DiagnosisSlotScreenProps> = ({
                     onClick={() =>
                       setProfile({ ...profile, intensity: opt.value })
                     }
-                    className={`rounded-xl border p-3 text-center transition ${
+                    className={`flex items-center justify-between rounded-xl border px-4 py-3 text-left transition sm:block sm:p-3 sm:text-center ${
                       active
                         ? 'border-[#ff6b00] bg-[#ff6b00]/15 text-white shadow-[0_0_14px_rgba(255,107,0,0.2)]'
                         : 'border-slate-800 bg-[#090e17] text-slate-300 hover:border-slate-600'
                     }`}
                   >
                     <div className="text-sm font-bold">{opt.label}</div>
-                    <div className="mt-1 text-[11px] leading-tight text-slate-400">
+                    <div className="text-[11px] leading-tight text-slate-400 sm:mt-1">
                       {opt.sub}
                     </div>
                   </button>
@@ -246,8 +303,44 @@ export const DiagnosisSlotScreen: React.FC<DiagnosisSlotScreenProps> = ({
   /* ------------------------------------------------------------------------ */
   /* VIEW 2: 1年ごとに回せるスッキリしたスロット画面                          */
   /* ------------------------------------------------------------------------ */
+  const cutInData = cutInYear ? CUT_IN_PRESETS[cutInYear] : null;
+
   return (
-    <div className="mx-auto max-w-2xl px-4 pb-24 pt-6">
+    <div className="mx-auto max-w-2xl px-4 pb-28 pt-14 sm:pb-24 sm:pt-6">
+      {/* パチンコ風カットイン割り込みオーバーレイ */}
+      {cutInData && (
+        <div
+          key={`cutin-wrap-${cutInKey}`}
+          className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center overflow-hidden"
+        >
+          {/* 瞬間フラッシュ */}
+          <div className="animate-cutin-flash absolute inset-0 bg-white/30" />
+
+          {/* 右から飛び込む斜めカットイン帯 */}
+          <div
+            className={`animate-pachinko-cutin cutin-speedlines relative flex w-full items-center justify-between gap-3 border-y-4 ${cutInData.border} bg-gradient-to-r ${cutInData.gradient} px-4 py-3.5 shadow-[0_0_60px_rgba(255,107,0,0.7)] sm:gap-4 sm:px-12 sm:py-6`}
+          >
+            <div className="min-w-0 flex-1 -skew-x-6">
+              <span className="inline-block rounded bg-black/80 px-2.5 py-0.5 text-[11px] font-black tracking-widest text-yellow-300 shadow sm:px-3 sm:py-1 sm:text-sm">
+                ★ {cutInData.badge} ★
+              </span>
+              <div
+                className={`mt-1 text-xl font-black italic leading-tight text-white drop-shadow-[0_3px_0_rgba(0,0,0,0.9)] sm:mt-1.5 sm:text-5xl ${cutInData.textAccent}`}
+              >
+                {cutInData.line}
+              </div>
+            </div>
+
+            <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border-4 border-white shadow-[0_0_30px_rgba(0,0,0,0.85)] sm:h-36 sm:w-36">
+              <img
+                src={cutInData.image}
+                alt="カットインコーチ"
+                className="h-full w-full scale-105 object-cover"
+              />
+            </div>
+          </div>
+        </div>
+      )}
       {/* 戻るリンク */}
       <div className="mb-4 flex items-center justify-between">
         <button

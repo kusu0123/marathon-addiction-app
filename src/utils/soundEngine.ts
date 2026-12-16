@@ -236,6 +236,38 @@ class SoundEngine {
     osc.stop(time + 0.23);
   }
 
+  /** Pachinko-style "キュイン！" dramatic cut-in sound */
+  public playCutIn(): void {
+    if (!this.isPlaying) return;
+    const ctx = this.ensureContext();
+    const master = this.masterGain;
+    if (!ctx || !master) return;
+
+    const now = ctx.currentTime;
+
+    // Rising laser sweep ("キュイーン！")
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(620, now);
+    osc.frequency.exponentialRampToValueAtTime(1980, now + 0.18);
+    osc.frequency.setValueAtTime(1560, now + 0.19);
+    osc.frequency.exponentialRampToValueAtTime(2480, now + 0.42);
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 1800;
+
+    gain.gain.setValueAtTime(0.32, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(master);
+    osc.start(now);
+    osc.stop(now + 0.5);
+  }
+
   /** Upbeat fanfare SFX for achievements, 10-stamp milestones, and race finish */
   public playFanfare(): void {
     if (!this.isPlaying) return;

@@ -48,6 +48,7 @@ export interface UserStats {
 
 export interface StampRecord {
   dayIndex: number;
+  dateKey?: string;
   dateLabel: string;
   type: 'normal' | 'rescue' | 'race';
   note: string;
@@ -76,6 +77,7 @@ export interface RaceEntry {
 export interface CompletedRace {
   raceName: string;
   finishTime: string;
+  finishMinutes?: number;
   completedDay: number;
   loopNumber: number;
 }
@@ -89,6 +91,8 @@ export interface AppState {
   streak: number;
   stamps: StampRecord[];
   lastCompletedDay: number | null;
+  lastCompletedDateKey: string | null;
+  shoesReadyDay: number | null;
   currentAccentId: string;
   habitPromptDismissed: boolean;
   race: RaceEntry | null;

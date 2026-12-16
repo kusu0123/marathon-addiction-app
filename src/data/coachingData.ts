@@ -145,7 +145,6 @@ export const RACE_PRESETS = [
   { name: '東京ネオンシティマラソン', defaultDays: 84 },
   { name: '湘南オーシャンビュー・フル', defaultDays: 70 },
   { name: '大阪ドーパミン国際マラソン', defaultDays: 98 },
-  { name: '富士山ランナーズハイ42.195km', defaultDays: 63 },
 ];
 
 export function formatMinutesToJapanese(totalMinutes: number): string {
@@ -292,10 +291,34 @@ export function getAddictionRank(level: number): {
   return { title: 'Lv.1 中毒予備軍（入り口）', color: 'text-slate-300' };
 }
 
+export function getVirtualDate(dayOffset: number): Date {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() + dayOffset);
+  return d;
+}
+
+export function getVirtualDateKey(dayOffset: number): string {
+  const d = getVirtualDate(dayOffset);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 export function getVirtualDateLabel(dayOffset: number): string {
-  const base = new Date();
-  base.setDate(base.getDate() + dayOffset);
-  const m = base.getMonth() + 1;
-  const d = base.getDate();
-  return `${m}/${d}`;
+  const d = getVirtualDate(dayOffset);
+  const m = d.getMonth() + 1;
+  const day = d.getDate();
+  return `${m}/${day}`;
+}
+
+export function getVirtualDateFullLabel(dayOffset: number): string {
+  const d = getVirtualDate(dayOffset);
+  const weekdays = ['日', '月', '火', '水', '木', '金', '土'];
+  const y = d.getFullYear();
+  const m = d.getMonth() + 1;
+  const day = d.getDate();
+  const w = weekdays[d.getDay()];
+  return `${y}/${m}/${day}(${w})`;
 }

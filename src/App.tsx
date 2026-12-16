@@ -17,6 +17,7 @@ import {
   OVER_PRAISE_MESSAGES,
   RESCUE_MISSIONS,
   formatMinutesToJapanese,
+  getVirtualDateKey,
   getVirtualDateLabel,
 } from './data/coachingData';
 import { AppState, SimulationResult, UserProfile } from './types';
@@ -97,20 +98,40 @@ export const App: React.FC = () => {
     triggerBurst('neon');
   };
 
+  const todayDateKey = getVirtualDateKey(state.currentDay);
+  const hasStampedToday =
+    state.lastCompletedDateKey === todayDateKey ||
+    state.stamps.some(
+      (s) => s.type !== 'race' && s.dateKey === todayDateKey
+    );
+
   /* Add Stamp Helper (used by Achieve, Rescue, and Debug +1) */
   const recordCompletion = (mode: 'normal' | 'rescue' | 'debug') => {
     setState((prev) => {
+      const prevDateKey = getVirtualDateKey(prev.currentDay);
+      const alreadyDone =
+        prev.lastCompletedDateKey === prevDateKey ||
+        prev.stamps.some(
+          (s) => s.type !== 'race' && s.dateKey === prevDateKey
+        );
+
+      // 通常・救済は1日1スタンプ厳守
+      if (mode !== 'debug' && alreadyDone) {
+        return prev;
+      }
+
+      // デモ用「スタンプ+1」ボタンは既に当日済みなら自動で翌日分として押す
+      const targetDay =
+        mode === 'debug' && alreadyDone ? prev.currentDay + 1 : prev.currentDay;
+      const targetDateKey = getVirtualDateKey(targetDay);
       const nextStampsCount = prev.stamps.length + 1;
-      const nextDay =
-        prev.lastCompletedDay === prev.currentDay
-          ? prev.currentDay + 1
-          : prev.currentDay;
 
       const isCountdown = prev.phase === 'countdown' && prev.race !== null;
 
       const newStamp = {
-        dayIndex: nextDay,
-        dateLabel: getVirtualDateLabel(nextDay),
+        dayIndex: targetDay,
+        dateKey: targetDateKey,
+        dateLabel: getVirtualDateLabel(targetDay),
         type: mode === 'rescue' ? ('rescue' as const) : ('normal' as const),
         note: mode === 'rescue' ? '救済ミッションクリア' : 'ランニング達成',
       };
@@ -168,8 +189,9 @@ export const App: React.FC = () => {
 
       return {
         ...prev,
-        currentDay: nextDay,
-        lastCompletedDay: nextDay,
+        currentDay: targetDay,
+        lastCompletedDay: targetDay,
+        lastCompletedDateKey: targetDateKey,
         streak: prev.streak + 1,
         stamps: [...prev.stamps, newStamp],
         stats: updatedStats,
@@ -180,6 +202,7 @@ export const App: React.FC = () => {
 
   /* Step 2 / Step 4: Achieve Button */
   const handleAchieveMission = () => {
+    if (hasStampedToday) return;
     const isCountdown = state.phase === 'countdown' && state.race !== null;
     const nextStampCount = state.stamps.length + 1;
     recordCompletion('normal');
@@ -221,6 +244,7 @@ export const App: React.FC = () => {
 
   /* Step 2 / Step 4: Slack Button */
   const handleSlackClick = () => {
+    if (hasStampedToday) return;
     if (state.phase === 'countdown' && state.race) {
       triggerBurst('warning');
       setLossAlertOpen(true);
@@ -234,6 +258,7 @@ export const App: React.FC = () => {
 
   /* Step 2: Complete Rescue Mission */
   const handleCompleteRescue = () => {
+    if (hasStampedToday) return;
     setRescueOpen(false);
     recordCompletion('rescue');
     triggerBurst('neon');
@@ -313,6 +338,22 @@ export const App: React.FC = () => {
     );
   };
 
+  /* 20-Second Rule: Mark shoes prepared at the entrance after training */
+  const handleConfirmShoesReady = () => {
+    setState((prev) => {
+      if (prev.shoesReadyDay === prev.currentDay) return prev;
+      return {
+        ...prev,
+        shoesReadyDay: prev.currentDay,
+        stats: {
+          ...prev.stats,
+          mental: clampStat(prev.stats.mental + 2),
+          addictionLevel: clampStat(prev.stats.addictionLevel + 2),
+        },
+      };
+    });
+  };
+
   /* Step 5: Open Race Finish Celebration */
   const handleOpenFinishModal = () => {
     if (!state.race) return;
@@ -335,6 +376,7 @@ export const App: React.FC = () => {
       const finished = {
         raceName: prev.race.raceName,
         finishTime: actualFinishTime,
+        finishMinutes: nextTargetMinutes + 12,
         completedDay: prev.currentDay,
         loopNumber: prev.race.loopCount,
       };
@@ -405,8 +447,34 @@ export const App: React.FC = () => {
     setState(createInitialState());
   };
 
+  const getWallpaperTier = () => {
+    if (state.phase === 'diagnosis') return 1;
+    const lv = state.stats.addictionLevel;
+    if (lv >= 95) return 5;
+    if (lv >= 75) return 4;
+    if (lv >= 50) return 3;
+    if (lv >= 25) return 2;
+    return 1;
+  };
+
+  const wallpaperTier = getWallpaperTier();
+
   return (
-    <div className="min-h-screen text-slate-100">
+    <div
+      className={`wallpaper-layer relative min-h-screen overflow-x-hidden text-slate-100 bg-tier-${wallpaperTier}`}
+    >
+      {/* Tier 4〜5 の豪華スポットライト・光の演出 */}
+      {wallpaperTier >= 4 && (
+        <div
+          className={`pointer-events-none fixed inset-0 z-0 animate-gold-shimmer ${
+            wallpaperTier === 5
+              ? 'bg-[radial-gradient(ellipse_at_top,rgba(250,204,21,0.22),transparent_60%),radial-gradient(ellipse_at_bottom,rgba(255,107,0,0.18),transparent_55%)]'
+              : 'bg-[radial-gradient(ellipse_at_top,rgba(57,255,20,0.14),transparent_55%),radial-gradient(ellipse_at_bottom_right,rgba(255,107,0,0.14),transparent_50%)]'
+          }`}
+        />
+      )}
+
+      <div className="relative z-10">
       <ConfettiOverlay burstKey={burstKey} variant={burstVariant} />
 
       {/* Dopamine BGM Toggle (Top-right corner) */}
@@ -442,6 +510,7 @@ export const App: React.FC = () => {
       ) : (
         <DashboardScreen
           state={state}
+          hasStampedToday={hasStampedToday}
           onAchieveMission={handleAchieveMission}
           onSlackClick={handleSlackClick}
           onRerollAccent={handleRerollAccent}
@@ -462,6 +531,7 @@ export const App: React.FC = () => {
         certificateTitle={praiseModal.certificateTitle}
         certificateBody={praiseModal.certificateBody}
         dateLabel={getVirtualDateLabel(state.currentDay)}
+        onConfirmShoesReady={handleConfirmShoesReady}
         onClose={() => setPraiseModal((p) => ({ ...p, open: false }))}
       />
 
@@ -512,6 +582,7 @@ export const App: React.FC = () => {
         onDemoFinishRace={handleOpenFinishModal}
         onReset={handleReset}
       />
+      </div>
     </div>
   );
 };

@@ -26,6 +26,7 @@ interface PraiseModalProps {
   certificateTitle?: string;
   certificateBody?: string;
   dateLabel?: string;
+  onConfirmShoesReady: () => void;
   onClose: () => void;
 }
 
@@ -38,27 +39,34 @@ export const PraiseModal: React.FC<PraiseModalProps> = ({
   certificateTitle,
   certificateBody,
   dateLabel,
+  onConfirmShoesReady,
   onClose,
 }) => {
+  const [shoesChecked, setShoesChecked] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setShoesChecked(false);
+    }
+  }, [open]);
+
   if (!open) return null;
 
+  const handleComplete = () => {
+    if (!shoesChecked) return;
+    onConfirmShoesReady();
+    onClose();
+  };
+
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm">
       <div
-        className={`animate-pop-in relative w-full max-w-md rounded-2xl border-2 bg-[#0a101b] p-6 ${
+        className={`animate-pop-in relative max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl border-2 bg-[#0a101b] p-6 ${
           isGoalCertificate
             ? 'border-amber-400 shadow-[0_0_50px_rgba(251,191,36,0.35)]'
             : 'border-[#39ff14] shadow-[0_0_40px_rgba(57,255,20,0.3)]'
         }`}
       >
-        <button
-          type="button"
-          onClick={onClose}
-          className="absolute right-4 top-4 z-10 rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
-          aria-label="閉じる"
-        >
-          <X className="h-5 w-5" />
-        </button>
 
         {isGoalCertificate ? (
           /* 賞状風カード（週間ノルマ達成時） */
@@ -160,13 +168,66 @@ export const PraiseModal: React.FC<PraiseModalProps> = ({
           </div>
         </div>
 
+        {/* 20秒ルール（トレーニング後の必須チェック） */}
         <button
           type="button"
-          onClick={onClose}
-          className="mt-5 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#39ff14] py-3 text-sm font-black text-slate-950 transition hover:brightness-110"
+          onClick={() => setShoesChecked((v) => !v)}
+          className={`mt-4 w-full rounded-2xl border-2 p-4 text-left transition active:scale-[0.99] ${
+            shoesChecked
+              ? 'border-[#39ff14] bg-[#39ff14]/15 shadow-[0_0_24px_rgba(57,255,20,0.25)]'
+              : 'animate-glow-orange border-[#ff6b00] bg-[#ff6b00]/12 hover:bg-[#ff6b00]/18'
+          }`}
+        >
+          <div className="flex items-start gap-3.5">
+            <span
+              className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-2 transition ${
+                shoesChecked
+                  ? 'border-[#39ff14] bg-[#39ff14] text-slate-950'
+                  : 'border-[#ff6b00] bg-slate-950'
+              }`}
+            >
+              {shoesChecked && <CheckCircle2 className="h-5 w-5" />}
+            </span>
+
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <span
+                  className={`rounded px-2 py-0.5 text-[10px] font-black ${
+                    shoesChecked
+                      ? 'bg-[#39ff14] text-slate-950'
+                      : 'bg-[#ff6b00] text-slate-950'
+                  }`}
+                >
+                  {shoesChecked ? '準備完了！' : '必須・20秒ルール'}
+                </span>
+                <span className="text-[11px] font-bold text-slate-300">
+                  トレーニング後の仕上げ
+                </span>
+              </div>
+              <div className="mt-1.5 text-base font-black leading-snug text-white">
+                明日のためにシューズとウェアを玄関に置いた！
+              </div>
+              <div className="mt-1 text-[11px] leading-relaxed text-slate-300">
+                前日のうちに準備しておけば、明日は20秒以内に走り出せます。
+              </div>
+            </div>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          disabled={!shoesChecked}
+          onClick={handleComplete}
+          className={`mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl py-3.5 text-sm font-black transition ${
+            shoesChecked
+              ? 'bg-[#39ff14] text-slate-950 hover:brightness-110'
+              : 'cursor-not-allowed border border-slate-800 bg-slate-900 text-slate-500'
+          }`}
         >
           <CheckCircle2 className="h-4 w-4" />
-          OK
+          {shoesChecked
+            ? '準備完了！明日も20秒でスタートする'
+            : '上の「20秒ルール」にチェックして完了'}
         </button>
       </div>
     </div>
@@ -341,8 +402,8 @@ export const HabitEntryModal: React.FC<HabitEntryModalProps> = ({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm">
-      <div className="animate-pop-in relative w-full max-w-md rounded-2xl border-2 border-[#ff6b00] bg-[#0c111c] p-6 shadow-[0_0_45px_rgba(255,107,0,0.3)]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-3 backdrop-blur-sm sm:p-4">
+      <div className="animate-pop-in relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border-2 border-[#ff6b00] bg-[#0c111c] p-5 shadow-[0_0_45px_rgba(255,107,0,0.3)] sm:p-6">
         <button
           type="button"
           onClick={onDismiss}
@@ -522,8 +583,8 @@ export const RaceFinishModal: React.FC<RaceFinishModalProps> = ({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm">
-      <div className="animate-pop-in w-full max-w-lg rounded-2xl border-2 border-amber-400 bg-[#0a101b] p-5 shadow-[0_0_60px_rgba(251,191,36,0.35)]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-3 backdrop-blur-sm sm:p-4">
+      <div className="animate-pop-in max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-2xl border-2 border-amber-400 bg-[#0a101b] p-4 shadow-[0_0_60px_rgba(251,191,36,0.35)] sm:p-5">
         {/* 賞状本体 */}
         <div className="relative overflow-hidden rounded-xl border-[5px] border-double border-amber-500 bg-[#fdfaf0] p-6 text-slate-900 shadow-xl">
           {/* 四隅の金枠飾り */}
@@ -559,7 +620,7 @@ export const RaceFinishModal: React.FC<RaceFinishModalProps> = ({
               <div className="text-xs font-bold text-amber-800">
                 {race.raceName}（42.195km）
               </div>
-              <div className="mt-1.5 flex items-center justify-center gap-1.5 text-slate-900">
+              <div className="mt-1.5 flex flex-wrap items-center justify-center gap-1.5 text-slate-900">
                 <span className="text-xs font-bold text-slate-600">
                   達成記録：
                 </span>
